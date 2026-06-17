@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+
+    <title>Unity Web Player | Teachable</title>
+
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden !important;
+            background: #0f172a;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+
+        :root {
+            --pose-panel-width: clamp(300px, 22vw, 360px);
+        }
+
+        #main-layout {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        #unity-area {
+            flex: 1;
+            min-width: 0;
+            height: 100vh;
+            height: 100dvh;
+            background: #111827;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 24px;
+        }
+
+        #unity-container {
+            position: relative !important;
+            left: auto !important;
+            top: auto !important;
+            transform: none !important;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #unity-canvas {
+            background: #231f20;
+            display: block;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 4px;
+        }
+
+        #unity-footer,
+        #unity-fullscreen-button,
+        #unity-logo-title-footer,
+        #unity-build-title {
+            display: none !important;
+        }
+
+        #pose-panel {
+            flex: 0 0 var(--pose-panel-width);
+            width: var(--pose-panel-width);
+            height: 100vh;
+            height: 100dvh;
+            padding: 18px 16px;
+            background: rgba(15, 23, 42, 0.98);
+            border-left: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: -10px 0 40px rgba(0, 0, 0, 0.35);
+            text-align: center;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #pose-panel h1 {
+            font-size: 22px;
+            margin: 0 0 8px 0;
+            flex-shrink: 0;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-bottom: 14px;
+            flex-shrink: 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px 0;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #22c55e, #14b8a6);
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 14px;
+            flex-shrink: 0;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        #camera-wrap {
+            position: relative;
+            width: clamp(210px, 33vh, 280px);
+            height: clamp(210px, 33vh, 280px);
+            margin: 0 auto;
+            background: black;
+            border-radius: 18px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        #camera-canvas,
+        #overlay-canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #camera-canvas {
+            z-index: 1;
+            background: black;
+        }
+
+        #overlay-canvas {
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        #main-result {
+            margin-top: 14px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #38bdf8;
+            line-height: 1.3;
+            flex-shrink: 0;
+        }
+
+        #guide-text {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        #server-status {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        #label-container {
+            width: 100%;
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow-y: auto;
+            min-height: 0;
+            padding-right: 2px;
+        }
+
+        .label-row {
+            padding: 8px 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .label-name {
+            color: #e2e8f0;
+        }
+
+        .label-percent {
+            color: #86efac;
+            font-weight: bold;
+        }
+
+        .pose-none {
+            color: #cbd5e1 !important;
+        }
+
+        .pose-down {
+            color: #facc15 !important;
+        }
+
+        .pose-up {
+            color: #4ade80 !important;
+        }
+
+        #unity-warning {
+            position: absolute;
+            left: 50%;
+            top: 5%;
+            transform: translateX(-50%);
+            z-index: 100;
+        }
+
+        @media (max-width: 1200px) {
+            :root {
+                --pose-panel-width: 320px;
+            }
+
+            #unity-area {
+                padding: 16px;
+            }
+
+            #pose-panel {
+                padding: 16px 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="main-layout">
+        <div id="unity-area">
+            <div id="unity-container" class="unity-desktop">
+                <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
+
+                <div id="unity-loading-bar">
+                    <div id="unity-logo"></div>
+                    <div id="unity-progress-bar-empty">
+                        <div id="unity-progress-bar-full"></div>
+                    </div>
+                </div>
+
+                <div id="unity-warning"></div>
+            </div>
+        </div>
+
+        <div id="pose-panel">
+            <h1>POSE CONTROLLER</h1>
+            <div class="subtitle">초록 박스 안에 몸이 들어오면 포즈를 인식합니다</div>
+
+            <button type="button" onclick="init()">Start Camera</button>
+
+            <div id="camera-wrap">
+                <canvas id="camera-canvas"></canvas>
+                <canvas id="overlay-canvas"></canvas>
+            </div>
+
+            <div id="main-result">현재 상태: None</div>
+            <div id="guide-text">Start Camera 버튼을 눌러주세요</div>
+            <div id="server-status">Unity 전송 대기 중</div>
+
+            <div id="label-container"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"></script>
+
+    <script>
+        var unityCanvas = document.querySelector("#unity-canvas");
+
+        function unityShowBanner(msg, type) {
+            var warningBanner = document.querySelector("#unity-warning");
+
+            function updateBannerVisibility() {
+                warningBanner.style.display = warningBanner.children.length ? "block" : "none";
+            }
+
+            var div = document.createElement("div");
+            div.innerHTML = msg;
+            warningBanner.appendChild(div);
+
+            if (type == "error") {
+                div.style = "background: red; padding: 10px;";
+            }
+            else {
+                if (type == "warning") {
+                    div.style = "background: yellow; padding: 10px;";
+                }
+
+                setTimeout(function () {
+                    warningBanner.removeChild(div);
+                    updateBannerVisibility();
+                }, 5000);
+            }
+
+            updateBannerVisibility();
+        }
+
+        var buildUrl = "Build";
+        var loaderUrl = buildUrl + "/AI.loader.js";
+
+        var config = {
+            arguments: [],
+            dataUrl: buildUrl + "/AI.data",
+            frameworkUrl: buildUrl + "/AI.framework.js",
+            codeUrl: buildUrl + "/AI.wasm",
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "DefaultCompany",
+            productName: "Teachable",
+            productVersion: "1.0",
+            showBanner: unityShowBanner
+        };
+
+        function resizeUnityCanvas() {
+            const posePanel = document.getElementById("pose-panel");
+            const panelWidth = posePanel ? posePanel.offsetWidth : 360;
+
+            const padding = 48;
+            const availableWidth = window.innerWidth - panelWidth - padding;
+            const availableHeight = window.innerHeight - padding;
+
+            const aspect = 960 / 600;
+
+            let width = Math.min(960, availableWidth, availableHeight * aspect);
+            let height = width / aspect;
+
+            if (width < 300) {
+                width = Math.max(240, availableWidth);
+                height = width / aspect;
+            }
+
+            unityCanvas.style.width = width + "px";
+            unityCanvas.style.height = height + "px";
+        }
+
+        if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+            var meta = document.createElement("meta");
+            meta.name = "viewport";
+            meta.content = "width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes";
+            document.getElementsByTagName("head")[0].appendChild(meta);
+
+            document.querySelector("#unity-container").className = "unity-mobile";
+            unityCanvas.className = "unity-mobile";
+        }
+        else {
+            resizeUnityCanvas();
+            window.addEventListener("resize", resizeUnityCanvas);
+        }
+
+        document.querySelector("#unity-loading-bar").style.display = "block";
+
+        var unityLoaderScript = document.createElement("script");
+        unityLoaderScript.src = loaderUrl;
+
+        unityLoaderScript.onload = () => {
+            createUnityInstance(unityCanvas, config, (progress) => {
+                document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
+            }).then((unityInstance) => {
+                window.unityInstance = unityInstance;
+
+                document.querySelector("#unity-loading-bar").style.display = "none";
+
+                document.getElementById("server-status").innerHTML = "Unity 로딩 완료";
+            }).catch((message) => {
+                alert(message);
+            });
+        };
+
+        document.body.appendChild(unityLoaderScript);
+    </script>
+
+    <script type="text/javascript">
+        const MODEL_URL = "https://teachablemachine.withgoogle.com/models/fnHz0fo-9/";
+
+        let model;
+        let webcam;
+
+        let cameraCanvas;
+        let overlayCanvas;
+        let cameraCtx;
+        let overlayCtx;
+
+        let labelContainer;
+        let maxPredictions;
+
+        let latestPose = null;
+
+        let lastSentPose = "None";
+        let currentStablePose = "None";
+        let candidatePose = "None";
+        let candidateCount = 0;
+
+        let isPoseRunning = false;
+        let isPredicting = false;
+
+        // 점프 상태 관리
+        let jumpReady = false;
+        let alreadyJumpedFromThisDown = false;
+        let lastJumpTime = 0;
+
+        const minProbability = 0.65;
+        const downMinProbability = 0.75;
+
+        const downStableFrameCount = 2;
+        const noneStableFrameCount = 2;
+
+        let lastSendTime = 0;
+        const sendInterval = 30;
+
+        const predictInterval = 50;
+
+        async function init() {
+            if (isPoseRunning) {
+                return;
+            }
+
+            try {
+                document.getElementById("main-result").innerHTML = "로딩 중...";
+                document.getElementById("guide-text").innerHTML = "모델을 불러오고 있습니다";
+                document.getElementById("server-status").innerHTML = "Unity 연결 준비 중";
+
+                const modelURL = MODEL_URL + "model.json";
+                const metadataURL = MODEL_URL + "metadata.json";
+
+                model = await tmPose.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+
+                const size = 320;
+                const flip = true;
+
+                webcam = new tmPose.Webcam(size, size, flip);
+                await webcam.setup();
+                await webcam.play();
+
+                cameraCanvas = document.getElementById("camera-canvas");
+                overlayCanvas = document.getElementById("overlay-canvas");
+
+                cameraCanvas.width = size;
+                cameraCanvas.height = size;
+                overlayCanvas.width = size;
+                overlayCanvas.height = size;
+
+                cameraCtx = cameraCanvas.getContext("2d");
+                overlayCtx = overlayCanvas.getContext("2d");
+
+                labelContainer = document.getElementById("label-container");
+                labelContainer.innerHTML = "";
+
+                for (let i = 0; i < maxPredictions; i++) {
+                    const row = document.createElement("div");
+                    row.className = "label-row";
+                    row.innerHTML = `
+                        <span class="label-name">Class</span>
+                        <span class="label-percent">0%</span>
+                    `;
+                    labelContainer.appendChild(row);
+                }
+
+                document.getElementById("main-result").innerHTML = "현재 상태: None";
+                document.getElementById("guide-text").innerHTML = "초록 박스 안에 몸이 들어오게 서주세요";
+                document.getElementById("server-status").innerHTML = "Unity 전송 대기 중";
+
+                sendPoseNow("None");
+
+                isPoseRunning = true;
+
+                window.requestAnimationFrame(drawLoop);
+                setInterval(predictLoop, predictInterval);
+            }
+            catch (error) {
+                console.error(error);
+                document.getElementById("main-result").innerHTML = "오류 발생";
+                document.getElementById("guide-text").innerHTML = error.message;
+                document.getElementById("server-status").innerHTML = "카메라 또는 모델 오류";
+            }
+        }
+
+        function drawLoop() {
+            if (!isPoseRunning) {
+                return;
+            }
+
+            if (webcam && webcam.canvas && cameraCtx && overlayCtx) {
+                webcam.update();
+
+                cameraCtx.drawImage(
+                    webcam.canvas,
+                    0,
+                    0,
+                    cameraCanvas.width,
+                    cameraCanvas.height
+                );
+
+                overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+                drawCenterBox();
+
+                if (latestPose) {
+                    const minPartConfidence = 0.4;
+                    tmPose.drawKeypoints(latestPose.keypoints, minPartConfidence, overlayCtx);
+                    tmPose.drawSkeleton(latestPose.keypoints, minPartConfidence, overlayCtx);
+                    drawBodyCenter(latestPose);
+                }
+            }
+
+            window.requestAnimationFrame(drawLoop);
+        }
+
+        async function predictLoop() {
+            if (!isPoseRunning) return;
+            if (isPredicting) return;
+            if (!model || !webcam || !webcam.canvas) return;
+
+            isPredicting = true;
+
+            try {
+                const { pose, posenetOutput } = await model.estimatePose(webcam.canvas);
+
+                latestPose = pose;
+
+                let rawPose = "None";
+                let rawProbability = 0;
+
+                if (!isPlayerInCenter(pose)) {
+                    rawPose = "None";
+                    rawProbability = 0;
+                    updateLabelsWaiting();
+                }
+                else {
+                    const prediction = await model.predict(posenetOutput);
+
+                    let noneProbability = 0;
+                    let downProbability = 0;
+                    let upProbability = 0;
+
+                    for (let i = 0; i < maxPredictions; i++) {
+                        const className = prediction[i].className.trim();
+                        const probability = prediction[i].probability;
+                        const percent = Math.round(probability * 100);
+
+                        labelContainer.childNodes[i].innerHTML = `
+                            <span class="label-name">${className}</span>
+                            <span class="label-percent">${percent}%</span>
+                        `;
+
+                        if (className === "None") {
+                            noneProbability = probability;
+                        }
+                        else if (className === "Down") {
+                            downProbability = probability;
+                        }
+                        else if (className === "Up") {
+                            upProbability = probability;
+                        }
+                    }
+
+                    if (
+                        upProbability >= minProbability &&
+                        upProbability > downProbability &&
+                        upProbability > noneProbability
+                    ) {
+                        rawPose = "Up";
+                        rawProbability = upProbability;
+                    }
+                    else if (
+                        downProbability >= downMinProbability &&
+                        downProbability > upProbability &&
+                        downProbability > noneProbability
+                    ) {
+                        rawPose = "Down";
+                        rawProbability = downProbability;
+                    }
+                    else {
+                        rawPose = "None";
+                        rawProbability = noneProbability;
+                    }
+                }
+
+                handleFastPose(rawPose, rawProbability);
+            }
+            catch (error) {
+                console.error("예측 오류:", error);
+            }
+
+            isPredicting = false;
+        }
+
+        function handleFastPose(rawPose, rawProbability) {
+            const now = Date.now();
+
+            // 후보 포즈 카운트
+            if (rawPose === candidatePose) {
+                candidateCount++;
+            }
+            else {
+                candidatePose = rawPose;
+                candidateCount = 1;
+            }
+
+            // Up은 확률이 높으면 무조건 화면에 바로 Up 표시
+            if (rawPose === "Up") {
+                currentStablePose = "Up";
+
+                updateResultUI(
+                    "Up",
+                    rawProbability,
+                    "현재 상태: Up",
+                    "일어선 자세 감지 중"
+                );
+
+                // Down으로 충전된 상태에서 Up이 오면 바로 점프
+                if (jumpReady && !alreadyJumpedFromThisDown && now - lastJumpTime > 300) {
+                    alreadyJumpedFromThisDown = true;
+                    jumpReady = false;
+                    lastJumpTime = now;
+
+                    sendPoseNow("Up");
+
+                    setTimeout(() => {
+                        // Unity 쪽 포즈를 None으로만 정리하고, 화면 UI는 rawPose 기준으로 계속 갱신
+                        sendPoseNow("None");
+                    }, 160);
+                }
+
+                return;
+            }
+
+            // Down은 2번 정도 확인 후 인정
+            if (rawPose === "Down" && candidateCount >= downStableFrameCount) {
+                currentStablePose = "Down";
+                jumpReady = true;
+                alreadyJumpedFromThisDown = false;
+
+                updateResultUI(
+                    "Down",
+                    rawProbability,
+                    "현재 상태: Down",
+                    "앉은 자세 감지 중"
+                );
+
+                sendPoseRepeated("Down");
+                return;
+            }
+
+            // None은 너무 튀지 않게 2번 확인 후 인정
+            if (rawPose === "None" && candidateCount >= noneStableFrameCount) {
+                currentStablePose = "None";
+                jumpReady = false;
+
+                updateResultUI(
+                    "None",
+                    rawProbability,
+                    "현재 상태: None",
+                    "몸을 중앙에 맞추거나 자세를 확실히 해주세요"
+                );
+
+                if (lastSentPose !== "None") {
+                    sendPoseNow("None");
+                }
+
+                return;
+            }
+
+            // 아직 안정화 중일 때도 현재 후보 기준으로 안내만 보여줌
+            updateResultUI(
+                currentStablePose,
+                rawProbability,
+                "현재 상태: " + currentStablePose,
+                getGuideText(rawPose)
+            );
+        }
+
+        function getGuideText(poseName) {
+            if (poseName === "Down") {
+                return "앉은 자세 확인 중";
+            }
+
+            if (poseName === "Up") {
+                return "일어선 자세 감지 중";
+            }
+
+            return "몸을 중앙에 맞추거나 자세를 확실히 해주세요";
+        }
+
+        function sendPoseNow(poseName) {
+            lastSendTime = Date.now();
+            lastSentPose = poseName;
+            sendPose(poseName);
+        }
+
+        function sendPoseRepeated(poseName) {
+            const now = Date.now();
+
+            if (now - lastSendTime < sendInterval) {
+                return;
+            }
+
+            lastSendTime = now;
+
+            if (poseName !== lastSentPose || poseName === "Down") {
+                lastSentPose = poseName;
+                sendPose(poseName);
+            }
+        }
+
+        function updateResultUI(poseName, probability, title, guide) {
+            const resultElement = document.getElementById("main-result");
+
+            resultElement.classList.remove("pose-none", "pose-down", "pose-up");
+
+            if (poseName === "None") {
+                resultElement.classList.add("pose-none");
+            }
+            else if (poseName === "Down") {
+                resultElement.classList.add("pose-down");
+            }
+            else if (poseName === "Up") {
+                resultElement.classList.add("pose-up");
+            }
+
+            if (probability > 0) {
+                resultElement.innerHTML = title + "<br>확률: " + probability.toFixed(2);
+            }
+            else {
+                resultElement.innerHTML = title;
+            }
+
+            document.getElementById("guide-text").innerHTML = guide;
+        }
+
+        function updateLabelsWaiting() {
+            if (!labelContainer || !maxPredictions) return;
+
+            for (let i = 0; i < maxPredictions; i++) {
+                labelContainer.childNodes[i].innerHTML = `
+                    <span class="label-name">인식 대기</span>
+                    <span class="label-percent">--</span>
+                `;
+            }
+        }
+
+        function isPlayerInCenter(pose) {
+            if (!pose || !pose.keypoints || !overlayCanvas) return false;
+
+            const leftShoulder = pose.keypoints.find(p => p.part === "leftShoulder");
+            const rightShoulder = pose.keypoints.find(p => p.part === "rightShoulder");
+            const leftHip = pose.keypoints.find(p => p.part === "leftHip");
+            const rightHip = pose.keypoints.find(p => p.part === "rightHip");
+
+            if (!leftShoulder || leftShoulder.score < 0.25) return false;
+            if (!rightShoulder || rightShoulder.score < 0.25) return false;
+
+            let points = [];
+
+            points.push(leftShoulder.position);
+            points.push(rightShoulder.position);
+
+            if (leftHip && leftHip.score >= 0.2) {
+                points.push(leftHip.position);
+            }
+
+            if (rightHip && rightHip.score >= 0.2) {
+                points.push(rightHip.position);
+            }
+
+            let bodyCenterX = 0;
+            let bodyCenterY = 0;
+
+            for (let i = 0; i < points.length; i++) {
+                bodyCenterX += points[i].x;
+                bodyCenterY += points[i].y;
+            }
+
+            bodyCenterX /= points.length;
+            bodyCenterY /= points.length;
+
+            const centerX = overlayCanvas.width / 2;
+            const centerY = overlayCanvas.height / 2;
+
+            const rangeX = overlayCanvas.width * 0.35;
+            const rangeY = overlayCanvas.height * 0.45;
+
+            return (
+                bodyCenterX > centerX - rangeX &&
+                bodyCenterX < centerX + rangeX &&
+                bodyCenterY > centerY - rangeY &&
+                bodyCenterY < centerY + rangeY
+            );
+        }
+
+        function drawCenterBox() {
+            const centerX = overlayCanvas.width / 2;
+            const centerY = overlayCanvas.height / 2;
+
+            const rangeX = overlayCanvas.width * 0.35;
+            const rangeY = overlayCanvas.height * 0.45;
+
+            overlayCtx.strokeStyle = "#22c55e";
+            overlayCtx.lineWidth = 3;
+
+            overlayCtx.strokeRect(
+                centerX - rangeX,
+                centerY - rangeY,
+                rangeX * 2,
+                rangeY * 2
+            );
+
+            overlayCtx.fillStyle = "rgba(34, 197, 94, 0.08)";
+
+            overlayCtx.fillRect(
+                centerX - rangeX,
+                centerY - rangeY,
+                rangeX * 2,
+                rangeY * 2
+            );
+        }
+
+        function drawBodyCenter(pose) {
+            if (!pose || !pose.keypoints) return;
+
+            const leftShoulder = pose.keypoints.find(p => p.part === "leftShoulder");
+            const rightShoulder = pose.keypoints.find(p => p.part === "rightShoulder");
+            const leftHip = pose.keypoints.find(p => p.part === "leftHip");
+            const rightHip = pose.keypoints.find(p => p.part === "rightHip");
+
+            if (!leftShoulder || leftShoulder.score < 0.25) return;
+            if (!rightShoulder || rightShoulder.score < 0.25) return;
+
+            let points = [];
+
+            points.push(leftShoulder.position);
+            points.push(rightShoulder.position);
+
+            if (leftHip && leftHip.score >= 0.2) {
+                points.push(leftHip.position);
+            }
+
+            if (rightHip && rightHip.score >= 0.2) {
+                points.push(rightHip.position);
+            }
+
+            let bodyCenterX = 0;
+            let bodyCenterY = 0;
+
+            for (let i = 0; i < points.length; i++) {
+                bodyCenterX += points[i].x;
+                bodyCenterY += points[i].y;
+            }
+
+            bodyCenterX /= points.length;
+            bodyCenterY /= points.length;
+
+            overlayCtx.beginPath();
+            overlayCtx.arc(bodyCenterX, bodyCenterY, 8, 0, Math.PI * 2);
+            overlayCtx.fillStyle = "#facc15";
+            overlayCtx.fill();
+
+            overlayCtx.lineWidth = 2;
+            overlayCtx.strokeStyle = "#000000";
+            overlayCtx.stroke();
+        }
+
+        function sendPose(poseName) {
+            try {
+                if (window.unityInstance) {
+                    window.unityInstance.SendMessage("PoseTimeManager", "ReceivePose", poseName);
+
+                    console.log("Unity로 전송:", poseName);
+                    document.getElementById("server-status").innerHTML =
+                        "Unity로 전송됨: " + poseName;
+                }
+                else {
+                    console.warn("unityInstance를 아직 찾을 수 없음:", poseName);
+                    document.getElementById("server-status").innerHTML =
+                        "Unity 로딩 대기 중: " + poseName;
+                }
+            }
+            catch (error) {
+                console.warn("Unity 전송 실패:", error);
+                document.getElementById("server-status").innerHTML =
+                    "Unity 전송 실패";
+            }
+        }
+    </script>
+</body>
+</html>
